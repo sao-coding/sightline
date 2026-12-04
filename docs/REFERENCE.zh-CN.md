@@ -33,7 +33,7 @@
 | `--crop x,y,w,h` | | 只保留这个矩形，坐标相对窗口 DWM 边框的左上角，物理像素。仅限 `--pid` / `--hwnd`（与 `--region` 同用，或超出窗口，都返回 `INVALID_ARGS`，`hint` 会给出窗口大小）。先于 `--scale` 和 `--max-edge` 应用 |
 | `--baseline <image>` | | 与这张更早的截图（它的 `data.path`）比较，而不是与第一帧比较。隐含 `--expect-change`。见[基准图](#基准图) |
 | `--scale <F>` | `1.0` | 缩放倍数，范围 (0, 16]。大于 1 时用最近邻插值，并输出 PNG |
-| `--max-edge <N>` | `1568` | 缩小到长边不超过 N 像素。**`0` 表示不缩小**（1:1 像素） |
+| `--max-edge <N>` | `1024` | 缩小到长边不超过 N 像素。**`0` 表示不缩小**（1:1 像素） |
 | `--expect-change` | 关闭 | 以第一帧为基准，等画面与它出现差异，之后再套用 `--settle`。适合在外部点击或按键之后立刻使用 |
 | `--min-change-px <N>` | 用 `--expect-change` 时为 `16`，否则为 `1` | 差异像素达到多少才算“变化”（>= 1）；`1` 即精确比较。可忽略闪烁光标之类的噪声 |
 | `--settle <ms>` | 关闭 | 等画面持续这么久没有变化（受 `--timeout` 限制） |
@@ -44,7 +44,15 @@ JPEG 质量为 80。窗口截图（`--pid` / `--hwnd`）还会返回 `popups`（
 
 警告都是纯代码，细节放在 `data` 字段里（`other_candidates`、`baseline_size`、`size`）。代码：`other_candidate_window`、`popups_included_via_screen_capture`、`region_partially_offscreen`、`region_spans_mixed_dpi`、`window_dpi_unaware_or_virtualized`、`client_rect_unavailable`。
 
-输出字段：`path`、`image`、`maps_to`、`scale`、`dpi_scale`、`monitor_dpi_scale`、`formula`；窗口目标另有 `window`、`formula_window`、`formula_client`（见[坐标与 DPI](#坐标与-dpi)）；以及始终存在的 `settled`、`changed`、`change_ms`、`elapsed_ms`。
+输出字段：`path`、`image`、`est_tokens`（保存图片的 ceil(w*h/750)）、`maps_to`、`scale`、`dpi_scale`、`monitor_dpi_scale`、`formula`；窗口目标另有 `window`、`formula_window`、`formula_client`（见[坐标与 DPI](#坐标与-dpi)）；以及始终存在的 `settled`、`changed`、`change_ms`、`elapsed_ms`。
+
+**节省 token。**
+
+- 图片 token 约为 `宽 × 高 / 750`，只取决于像素数。`shot` 返回 `est_tokens`（`rec` 在每个 keyframe 上也有，GIF 本身没有）。
+- 用 `--crop` 只截你关心的区域。
+- 只有需要看清小字时才用 `--max-edge 0` 或更大的值。
+- 用 `wait`（不产生图片，0 图片 token）确认界面已就绪。
+- 文件格式和 JPEG 不改变 token 成本。
 
 **感知变化的等待。** 单用 `--settle` 是等画面不再变化，但外部点击刚发生时，UI 可能还没开始变，于是它会把旧画面当作“已稳定”返回。使用 `--expect-change` 时：
 
@@ -131,7 +139,7 @@ JPEG 质量为 80。窗口截图（`--pid` / `--hwnd`）还会返回 `popups`（
 - **帧。** 按 `--fps` 采样；只有像素变化时才写入新帧，没变化的时段只是延长上一帧的延迟。静止的窗口只录出一帧，延迟很长。延迟以厘秒（GIF 的单位）为单位，取自连续的时间线；机器繁忙时实际帧数可能少于 `--fps`。
 - **计时。** 从捕获到第一帧时开始计时（捕获启动约需 0.3 秒，屏幕来源会并行启动每个显示器的会话），所以 `elapsed_ms` 比 `duration_ms` 大约多 0.7 秒。
 - **`--until-settled`** 在第一帧之后的第一次变化时才开始计时。录制开始时窗口是静止的，不会导致它结束；如果始终没有变化，就录满 `--duration`。
-- **字段。** `path`、`frames`、`fps`、`duration_ms`（GIF 自身的长度）、`image`、`size_bytes`、`source`、`source_reason`、`stopped`（`duration` 或 `settled`）、`elapsed_ms`，以及与 `shot` 相同的 `maps_to`、`scale`、`dpi_scale`、`monitor_dpi_scale`、`formula`，窗口还有 `window`、`formula_window`、`formula_client`，另有 `occlusion_events`（窗口目标）和 `moved`（仅为 true 时出现）。公式把 GIF 像素（和静帧像素）换算成录制开始时的坐标；使用 `--pad` 时窗口偏移和客户区偏移是负数，因为画布从窗口外面开始。指定 `--keyframes N` 时，`keyframes` 列出 `{t_ms, path}`：第一帧、最后一帧，以及中间变化最大的帧（共 N 张，不同的帧不够时更少），按时间排序；`t_ms` 从 GIF 开头算起。
+- **字段。** `path`、`frames`、`fps`、`duration_ms`（GIF 自身的长度）、`image`、`size_bytes`、`source`、`source_reason`、`stopped`（`duration` 或 `settled`）、`elapsed_ms`，以及与 `shot` 相同的 `maps_to`、`scale`、`dpi_scale`、`monitor_dpi_scale`、`formula`，窗口还有 `window`、`formula_window`、`formula_client`，另有 `occlusion_events`（窗口目标）和 `moved`（仅为 true 时出现）。公式把 GIF 像素（和静帧像素）换算成录制开始时的坐标；使用 `--pad` 时窗口偏移和客户区偏移是负数，因为画布从窗口外面开始。指定 `--keyframes N` 时，`keyframes` 列出 `{t_ms, path, est_tokens}`：第一帧、最后一帧，以及中间变化最大的帧（共 N 张，不同的帧不够时更少），按时间排序；`t_ms` 从 GIF 开头算起。
 - **警告。** `gif_large`（超过约 10 MB）、`rec_window_source_no_popups`、`rec_window_resized`、`rec_occlusion_changed`、`rec_pad_ignored`。
 
 ```
@@ -179,21 +187,21 @@ sightline 报告的所有坐标都是虚拟桌面上的**屏幕物理像素**。
 
 保存的图片通常比窗口小。`shot` 会给出缩放比例（`scale`，每个屏幕像素对应多少图片像素）和现成的换算公式，智能体不用自己算。
 
-**算例。** 一个 150% DPI 下的文件资源管理器窗口，物理尺寸 1691×953，用默认的 `--max-edge 1568` 截图：
+**算例。** 一个 100% DPI 下的窗口，物理尺寸 1486×793，用默认的 `--max-edge 1024` 截图（精简后的真实输出）：
 
 ```
-> sight shot --hwnd 3870832 --settle 300
-{"v":1,"ok":true,"data":{"path":"...\\shot-20261123-214403-422.jpg","image":{"w":1568,"h":884},"maps_to":{"space":"screen_physical","x":798,"y":278,"w":1691,"h":953},"scale":0.9273,"dpi_scale":1.5,"monitor_dpi_scale":1.5,"formula":"screen_x = 798 + px / 0.9273; screen_y = 278 + py / 0.9273","settled":true,"elapsed_ms":726,"popups":[]},"warnings":[]}
+> sight shot --hwnd 96405698 --settle 300
+{"v":1,"ok":true,"data":{"path":"...\\shot-20261204-101500-123.jpg","image":{"w":1024,"h":546},"est_tokens":746,"maps_to":{"space":"screen_physical","x":157,"y":120,"w":1486,"h":793},"scale":0.6891,"dpi_scale":1.0,"monitor_dpi_scale":1.0,"formula":"screen_x = 157 + px / 0.6891; screen_y = 120 + py / 0.6891","settled":true,"changed":false,"change_ms":null,"elapsed_ms":2752,"popups":[]},"warnings":[]}
 ```
 
 模型在图片的 (400, 200) 处看到一个按钮，那么：
 
 ```
-screen_x = 798 + 400 / 0.9273 ≈ 798 + 431.4 = 1229
-screen_y = 278 + 200 / 0.9273 ≈ 278 + 215.7 = 494
+screen_x = 157 + 400 / 0.6891 ≈ 157 + 580.5 = 737
+screen_y = 120 + 200 / 0.6891 ≈ 120 + 290.2 = 410
 ```
 
-就在屏幕物理坐标 (1229, 494) 点击。`maps_to` 是图片覆盖的屏幕矩形。窗口移动或改变大小后要重新 `shot`，`formula` 只对当次的图片有效。
+就在屏幕物理坐标 (737, 410) 点击。`maps_to` 是图片覆盖的屏幕矩形。窗口移动或改变大小后要重新 `shot`，`formula` 只对当次的图片有效。
 
 **窗口原点与客户区原点。** `formula` 换算到屏幕。对 `--hwnd` / `--pid` 的截图，还会再给两条公式换算到窗口，因为很多输入工具是相对窗口取坐标的。请选择与你自己的输入工具一致的原点：
 

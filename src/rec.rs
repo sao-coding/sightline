@@ -739,7 +739,11 @@ pub fn run(args: &RecArgs) -> Result<(Value, Vec<String>), SightError> {
         for (i, c) in keys.finish().into_iter().enumerate() {
             let p = PathBuf::from(format!("{}-key{}.png", stem.display(), i + 1));
             save_png(&c.img, &p)?;
-            list.push(json!({"t_ms": c.t_ms, "path": p.to_string_lossy()}));
+            list.push(json!({
+                "t_ms": c.t_ms,
+                "path": p.to_string_lossy(),
+                "est_tokens": shot::est_tokens(c.img.width(), c.img.height()),
+            }));
         }
         data["keyframes"] = Value::Array(list);
     }

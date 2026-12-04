@@ -37,7 +37,7 @@ Screenshot to a file. Exactly one of `--pid`, `--hwnd`, `--region` is required.
 | `--crop x,y,w,h` | | Keep only this rect, relative to the window's DWM frame top-left, in physical px. `--pid` / `--hwnd` only (`INVALID_ARGS` with `--region`, or when it falls outside the window; the hint gives the window size). Applied before `--scale` and `--max-edge` |
 | `--baseline <image>` | | Compare against this earlier shot (its `data.path`) instead of the first frame. Implies `--expect-change`. See "Baselines" below |
 | `--scale <F>` | `1.0` | Resize factor in (0, 16]. Above 1 uses nearest neighbour and writes PNG |
-| `--max-edge <N>` | `1568` | Downscale so the long edge is at most N px. **`0` disables downscaling** (1:1 pixels) |
+| `--max-edge <N>` | `1024` | Downscale so the long edge is at most N px. **`0` disables downscaling** (1:1 pixels) |
 | `--expect-change` | off | Take the first frame as a baseline and wait until pixels differ from it, then apply `--settle`. For use right after an external click or keypress |
 | `--min-change-px <N>` | `16` with `--expect-change`, else `1` | Differing pixels needed to count as a change (>= 1); `1` is an exact compare. Ignores noise such as a blinking caret |
 | `--settle <ms>` | off | Wait until the image has not changed for this long |
@@ -49,10 +49,18 @@ details live in `data` fields (`other_candidates`, `baseline_size` and `size`). 
 `other_candidate_window`, `popups_included_via_screen_capture`, `region_partially_offscreen`,
 `region_spans_mixed_dpi`, `window_dpi_unaware_or_virtualized`, `client_rect_unavailable`.
 
-Output fields: `path`, `image`, `maps_to`, `scale`, `dpi_scale`, `monitor_dpi_scale`, `formula`; for
+Output fields: `path`, `image`, `est_tokens` (ceil(w*h/750) of the saved image), `maps_to`, `scale`, `dpi_scale`, `monitor_dpi_scale`, `formula`; for
 window targets `window`, `formula_window` and `formula_client` (see
 [Coordinates and DPI](#coordinates-and-dpi)); and always `settled`, `changed`, `change_ms`,
 `elapsed_ms`.
+
+**Saving tokens.**
+
+- Image tokens are about `width × height / 750` and depend only on the pixel count. `shot` reports `est_tokens` (and `rec` adds it to each keyframe, not to the GIF).
+- Use `--crop` to the area you care about.
+- Use `--max-edge 0` or a larger value only when you need to read small text.
+- Use `wait` (no image, 0 image tokens) to check that the UI is ready.
+- File format and JPEG do not change the token cost.
 
 **Change-aware waiting.** Plain `--settle` waits for the image to stop changing, but right after an
 external click the UI may not have started changing yet, so it returns the old frame as "settled".
@@ -209,7 +217,7 @@ recording. Uncover the window first when its popups matter.
   `formula_client` as `shot`, plus `occlusion_events` (window targets) and `moved` (only when true).
   The formulas map GIF pixels (and keyframe pixels) to coordinates as of the start of the recording;
   with `--pad` they have negative window and client offsets, because the canvas starts outside the
-  window. With `--keyframes N`, `keyframes` lists `{t_ms, path}`: the first frame, the last frame and
+  window. With `--keyframes N`, `keyframes` lists `{t_ms, path, est_tokens}`: the first frame, the last frame and
   the frames with the biggest change in between (N in total, fewer when fewer distinct frames exist),
   in time order; `t_ms` counts from the start of the GIF.
 - **Warnings.** `gif_large` (over about 10 MB), `rec_window_source_no_popups`, `rec_window_resized`,
@@ -262,23 +270,23 @@ scaled "logical" coordinates leak through.
 The saved image is usually smaller than the window. `shot` gives `scale` (image px per screen px)
 and a ready formula, so the agent never has to work it out.
 
-**Worked example.** A File Explorer window at 150% DPI, 1691×953 physical px, default
-`--max-edge 1568`:
+**Worked example.** A window at 100% DPI, 1486×793 physical px, default
+`--max-edge 1024`:
 
 ```
-> sight shot --hwnd 3870832 --settle 300
-... "maps_to":{"x":798,"y":278,"w":1691,"h":953},"scale":0.9273,
-    "formula":"screen_x = 798 + px / 0.9273; screen_y = 278 + py / 0.9273" ...
+> sight shot --hwnd 96405698 --settle 300
+... "image":{"w":1024,"h":546},"est_tokens":746,"maps_to":{"x":157,"y":120,"w":1486,"h":793},"scale":0.6891,
+    "formula":"screen_x = 157 + px / 0.6891; screen_y = 120 + py / 0.6891" ...
 ```
 
 The model sees a button at image pixel (400, 200):
 
 ```
-screen_x = 798 + 400 / 0.9273 ≈ 1229
-screen_y = 278 + 200 / 0.9273 ≈ 494
+screen_x = 157 + 400 / 0.6891 ≈ 737
+screen_y = 120 + 200 / 0.6891 ≈ 410
 ```
 
-Click at physical screen (1229, 494). Re-run `shot` after any move or resize: `formula` is only
+Click at physical screen (737, 410). Re-run `shot` after any move or resize: `formula` is only
 valid for that image.
 
 **Window and client origins.** `formula` maps to the screen. For `--hwnd` / `--pid` shots, two more

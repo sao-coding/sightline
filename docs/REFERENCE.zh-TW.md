@@ -33,7 +33,7 @@
 | `--crop x,y,w,h` | | 只保留這個矩形，座標相對於視窗 DWM 邊框的左上角，實體像素。僅限 `--pid` / `--hwnd`（與 `--region` 併用，或超出視窗，都會回傳 `INVALID_ARGS`，`hint` 會給出視窗大小）。先於 `--scale` 與 `--max-edge` 套用 |
 | `--baseline <image>` | | 與這張更早的截圖（它的 `data.path`）比較，而不是與第一幀比較。隱含 `--expect-change`。見[基準圖](#基準圖) |
 | `--scale <F>` | `1.0` | 縮放倍率，範圍 (0, 16]。大於 1 時用最近鄰內插，並輸出 PNG |
-| `--max-edge <N>` | `1568` | 縮小到長邊不超過 N 像素。**`0` 表示不縮小**（1:1 像素） |
+| `--max-edge <N>` | `1024` | 縮小到長邊不超過 N 像素。**`0` 表示不縮小**（1:1 像素） |
 | `--expect-change` | 關閉 | 以第一幀為基準，等畫面與它出現差異，之後再套用 `--settle`。適合在外部點擊或按鍵之後立刻使用 |
 | `--min-change-px <N>` | 使用 `--expect-change` 時為 `16`，否則為 `1` | 差異像素達到多少才算「變化」（>= 1）；`1` 即精確比對。可忽略閃爍游標之類的雜訊 |
 | `--settle <ms>` | 關閉 | 等畫面持續這麼久沒有變動（受 `--timeout` 限制） |
@@ -44,7 +44,15 @@ JPEG 品質為 80。視窗擷取（`--pid` / `--hwnd`）另外會回傳 `popups`
 
 警告都是純代碼，細節放在 `data` 欄位裡（`other_candidates`、`baseline_size`、`size`）。代碼：`other_candidate_window`、`popups_included_via_screen_capture`、`region_partially_offscreen`、`region_spans_mixed_dpi`、`window_dpi_unaware_or_virtualized`、`client_rect_unavailable`。
 
-輸出欄位：`path`、`image`、`maps_to`、`scale`、`dpi_scale`、`monitor_dpi_scale`、`formula`；視窗目標另有 `window`、`formula_window`、`formula_client`（見[座標與 DPI](#座標與-dpi)）；以及一律存在的 `settled`、`changed`、`change_ms`、`elapsed_ms`。
+輸出欄位：`path`、`image`、`est_tokens`（儲存影像的 ceil(w*h/750)）、`maps_to`、`scale`、`dpi_scale`、`monitor_dpi_scale`、`formula`；視窗目標另有 `window`、`formula_window`、`formula_client`（見[座標與 DPI](#座標與-dpi)）；以及一律存在的 `settled`、`changed`、`change_ms`、`elapsed_ms`。
+
+**節省 token。**
+
+- 影像 token 約為 `寬 × 高 / 750`，只取決於像素數。`shot` 回傳 `est_tokens`（`rec` 在每個 keyframe 上也有，GIF 本身沒有）。
+- 用 `--crop` 只擷取你關心的區域。
+- 只有需要看清小字時才用 `--max-edge 0` 或更大的值。
+- 用 `wait`（不產生影像，0 影像 token）確認介面已就緒。
+- 檔案格式和 JPEG 不改變 token 成本。
 
 **感知變化的等待。** 單用 `--settle` 是等畫面不再變動，但外部點擊剛發生時，UI 可能還沒開始變，於是它會把舊畫面當成「已穩定」回傳。使用 `--expect-change` 時：
 
@@ -131,7 +139,7 @@ JPEG 品質為 80。視窗擷取（`--pid` / `--hwnd`）另外會回傳 `popups`
 - **幀。** 依 `--fps` 取樣；只有像素變化時才寫入新幀，沒變化的時段只是延長上一幀的延遲。靜止的視窗只錄出一幀，延遲很長。延遲以百分之一秒（GIF 的單位）為單位，取自連續的時間線；機器忙碌時實際幀數可能少於 `--fps`。
 - **計時。** 從擷取到第一幀時開始計時（擷取啟動約需 0.3 秒，螢幕來源會並行啟動每個螢幕的工作階段），所以 `elapsed_ms` 比 `duration_ms` 大約多 0.7 秒。
 - **`--until-settled`** 在第一幀之後的第一次變化時才開始計時。錄製開始時視窗是靜止的，不會導致它結束；如果始終沒有變化，就錄滿 `--duration`。
-- **欄位。** `path`、`frames`、`fps`、`duration_ms`（GIF 本身的長度）、`image`、`size_bytes`、`source`、`source_reason`、`stopped`（`duration` 或 `settled`）、`elapsed_ms`，以及與 `shot` 相同的 `maps_to`、`scale`、`dpi_scale`、`monitor_dpi_scale`、`formula`，視窗還有 `window`、`formula_window`、`formula_client`，另有 `occlusion_events`（視窗目標）和 `moved`（僅為 true 時出現）。公式把 GIF 像素（和靜態幀像素）換算成錄製開始時的座標；使用 `--pad` 時視窗偏移和用戶區偏移是負數，因為畫布從視窗外面開始。指定 `--keyframes N` 時，`keyframes` 列出 `{t_ms, path}`：第一幀、最後一幀，以及中間變化最大的幀（共 N 張，不同的幀不夠時更少），依時間排序；`t_ms` 從 GIF 開頭算起。
+- **欄位。** `path`、`frames`、`fps`、`duration_ms`（GIF 本身的長度）、`image`、`size_bytes`、`source`、`source_reason`、`stopped`（`duration` 或 `settled`）、`elapsed_ms`，以及與 `shot` 相同的 `maps_to`、`scale`、`dpi_scale`、`monitor_dpi_scale`、`formula`，視窗還有 `window`、`formula_window`、`formula_client`，另有 `occlusion_events`（視窗目標）和 `moved`（僅為 true 時出現）。公式把 GIF 像素（和靜態幀像素）換算成錄製開始時的座標；使用 `--pad` 時視窗偏移和用戶區偏移是負數，因為畫布從視窗外面開始。指定 `--keyframes N` 時，`keyframes` 列出 `{t_ms, path, est_tokens}`：第一幀、最後一幀，以及中間變化最大的幀（共 N 張，不同的幀不夠時更少），依時間排序；`t_ms` 從 GIF 開頭算起。
 - **警告。** `gif_large`（超過約 10 MB）、`rec_window_source_no_popups`、`rec_window_resized`、`rec_occlusion_changed`、`rec_pad_ignored`。
 
 ```
@@ -179,21 +187,21 @@ sightline 回報的所有座標都是虛擬桌面上的**螢幕實體像素**。
 
 存下來的影像通常比視窗小。`shot` 會提供縮放比例（`scale`，每個螢幕像素對應多少影像像素）和現成的換算公式，代理不用自己算。
 
-**算例。** 一個 150% DPI 下的檔案總管視窗，實體尺寸 1691×953，使用預設的 `--max-edge 1568` 擷取：
+**算例。** 一個 100% DPI 下的視窗，實體尺寸 1486×793，使用預設的 `--max-edge 1024` 擷取（精簡後的真實輸出）：
 
 ```
-> sight shot --hwnd 3870832 --settle 300
-{"v":1,"ok":true,"data":{"path":"...\\shot-20261123-214403-422.jpg","image":{"w":1568,"h":884},"maps_to":{"space":"screen_physical","x":798,"y":278,"w":1691,"h":953},"scale":0.9273,"dpi_scale":1.5,"monitor_dpi_scale":1.5,"formula":"screen_x = 798 + px / 0.9273; screen_y = 278 + py / 0.9273","settled":true,"elapsed_ms":726,"popups":[]},"warnings":[]}
+> sight shot --hwnd 96405698 --settle 300
+{"v":1,"ok":true,"data":{"path":"...\\shot-20261204-101500-123.jpg","image":{"w":1024,"h":546},"est_tokens":746,"maps_to":{"space":"screen_physical","x":157,"y":120,"w":1486,"h":793},"scale":0.6891,"dpi_scale":1.0,"monitor_dpi_scale":1.0,"formula":"screen_x = 157 + px / 0.6891; screen_y = 120 + py / 0.6891","settled":true,"changed":false,"change_ms":null,"elapsed_ms":2752,"popups":[]},"warnings":[]}
 ```
 
 模型在影像的 (400, 200) 看到一個按鈕，那麼：
 
 ```
-screen_x = 798 + 400 / 0.9273 ≈ 798 + 431.4 = 1229
-screen_y = 278 + 200 / 0.9273 ≈ 278 + 215.7 = 494
+screen_x = 157 + 400 / 0.6891 ≈ 157 + 580.5 = 737
+screen_y = 120 + 200 / 0.6891 ≈ 120 + 290.2 = 410
 ```
 
-就在螢幕實體座標 (1229, 494) 點擊。`maps_to` 是影像涵蓋的螢幕矩形。視窗移動或改變大小後要重新 `shot`，`formula` 只對該次的影像有效。
+就在螢幕實體座標 (737, 410) 點擊。`maps_to` 是影像涵蓋的螢幕矩形。視窗移動或改變大小後要重新 `shot`，`formula` 只對該次的影像有效。
 
 **視窗原點與用戶區原點。** `formula` 換算到螢幕。對 `--hwnd` / `--pid` 的擷取，還會再給兩條公式換算到視窗，因為很多輸入工具是相對於視窗取座標的。請選擇與你自己的輸入工具一致的原點：
 
