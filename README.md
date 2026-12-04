@@ -45,6 +45,8 @@ PowerShell script: `Start-Sleep 3`, `CopyFromScreen`, a hard-coded PID. sightlin
 Images are written to a file and only the **path** is returned, never base64, so a screenshot
 costs one file read instead of thousands of tokens.
 
+**Saving tokens.** Image tokens are about width × height / 750, whatever the file format or size; `shot` reports `est_tokens` and `rec` adds it to each keyframe. The default `--max-edge` is 1024. Use `--crop` to the area you care about; use `--max-edge 0` or a larger value only when you need to read small text; use `wait` (no image, 0 image tokens) to check that the UI is ready. JPEG vs PNG does not change the token cost.
+
 ## Commands
 
 | Command | Answers | Notes |

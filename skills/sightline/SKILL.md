@@ -62,7 +62,7 @@ Options:
 | `--crop x,y,w,h` | none | keep only this rect, relative to the window's DWM frame top-left, in physical px. `--hwnd`/`--pid` only (`INVALID_ARGS` with `--region`, or when it falls outside the window; the hint gives the window size). Applied before `--scale`/`--max-edge`, so `--crop ... --max-edge 0` gives exactly w×h pixels. Works wherever the window is |
 | `--timeout ms` | 5000 | overall timeout, shared by the change and settle phases |
 | `--scale F` | 1 | resize factor, must be in (0,16]; nearest neighbour when > 1; a scale > 1 writes PNG |
-| `--max-edge N` | 1568 | downscale so the long edge is at most N px; **`0` disables downscaling** (1:1 pixels) |
+| `--max-edge N` | 1024 | downscale so the long edge is at most N px; **`0` disables downscaling** (1:1 pixels) |
 | `--out path` | temp dir `sightline/` | output path; `.png` / `.jpg` picks the format |
 
 `data`: `path`, `image` (`w`,`h`), `maps_to` (`space`, `x`,`y`,`w`,`h`: the screen rect covered, crop included), `scale`, `dpi_scale`, `monitor_dpi_scale`, `formula`, then for windows `window`, `formula_window`, `formula_client`, and `settled`, `changed`, `change_ms`, `elapsed_ms`, and `popups[]` when popups were detected.
@@ -219,5 +219,5 @@ On failure the envelope may still carry `data` (for example the saved image afte
 - **Stale formula.** Moving or resizing the window invalidates all three formulas; shoot again. `--crop` is window-relative, so it keeps selecting the same part of the window after a move.
 - **Race after a click.** Plain `--settle` can return the old frame if the UI has not started changing yet; use `--expect-change` / `wait --change`.
 - **`--pid` picks the largest visible window**; when an app has several windows use `list` and `--hwnd`.
-- **Large images.** The long edge is capped at 1568 px by default; use `--max-edge 0` (no downscaling) or `--scale` when you need full resolution, and remember the formulas divide by the reported `scale`.
+- **Large images.** The long edge is capped at 1024 px by default; use `--max-edge 0` (no downscaling) or `--scale` when you need full resolution, and remember the formulas divide by the reported `scale`.
 - Untested: `WINDOW_PROTECTED`, classic Win32 `#32768` menus, and windows at a DPI scale other than 100%.

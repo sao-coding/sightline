@@ -80,8 +80,9 @@ pub struct ShotArgs {
     /// Resize factor (nearest neighbour when > 1); > 1 writes PNG
     #[arg(long, default_value_t = 1.0)]
     pub scale: f32,
-    /// Downscale so the long edge is at most this many pixels (0 = no limit)
-    #[arg(long, default_value_t = 1568)]
+    /// Downscale so the long edge is at most this many pixels (0 = no limit).
+    /// Image tokens are about w*h/750 (`est_tokens`): crop or lower this to save them
+    #[arg(long, default_value_t = 1024)]
     pub max_edge: u32,
     /// Output path (.png / .jpg pick the format); default: temp dir
     #[arg(long)]
@@ -410,6 +411,10 @@ pub fn pick_pid_window(
     Ok((best.hwnd, others))
 }
 
+pub fn est_tokens(w: u32, h: u32) -> u64 {
+    (u64::from(w) * u64::from(h)).div_ceil(750)
+}
+
 pub fn fmt_num(v: f64) -> String {
     let s = format!("{v:.4}");
     let s = s.trim_end_matches('0');
@@ -625,6 +630,7 @@ pub fn run(args: &ShotArgs) -> Result<(Value, Vec<String>), Box<ShotFail>> {
     let mut data = json!({
         "path": path.to_string_lossy(),
         "image": {"w": ow, "h": oh},
+        "est_tokens": est_tokens(ow, oh),
         "maps_to": {"space": "screen_physical", "x": m.x, "y": m.y, "w": m.w, "h": m.h},
         "scale": reported,
         "dpi_scale": cap.dpi_scale,
