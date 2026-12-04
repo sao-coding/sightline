@@ -187,21 +187,21 @@ sightline 回報的所有座標都是虛擬桌面上的**螢幕實體像素**。
 
 存下來的影像通常比視窗小。`shot` 會提供縮放比例（`scale`，每個螢幕像素對應多少影像像素）和現成的換算公式，代理不用自己算。
 
-**算例。** 一個 150% DPI 下的檔案總管視窗，實體尺寸 1691×953，使用預設的 `--max-edge 1024` 擷取：
+**算例。** 一個 100% DPI 下的視窗，實體尺寸 1486×793，使用預設的 `--max-edge 1024` 擷取（精簡後的真實輸出）：
 
 ```
-> sight shot --hwnd 3870832 --settle 300
-{"v":1,"ok":true,"data":{"path":"...\\shot-20261123-214403-422.jpg","image":{"w":1024,"h":577},"est_tokens":788,"maps_to":{"space":"screen_physical","x":798,"y":278,"w":1691,"h":953},"scale":0.6056,"dpi_scale":1.5,"monitor_dpi_scale":1.5,"formula":"screen_x = 798 + px / 0.6056; screen_y = 278 + py / 0.6056","settled":true,"elapsed_ms":726,"popups":[]},"warnings":[]}
+> sight shot --hwnd 96405698 --settle 300
+{"v":1,"ok":true,"data":{"path":"...\\shot-20261204-101500-123.jpg","image":{"w":1024,"h":546},"est_tokens":746,"maps_to":{"space":"screen_physical","x":157,"y":120,"w":1486,"h":793},"scale":0.6891,"dpi_scale":1.0,"monitor_dpi_scale":1.0,"formula":"screen_x = 157 + px / 0.6891; screen_y = 120 + py / 0.6891","settled":true,"changed":false,"change_ms":null,"elapsed_ms":2752,"popups":[]},"warnings":[]}
 ```
 
 模型在影像的 (400, 200) 看到一個按鈕，那麼：
 
 ```
-screen_x = 798 + 400 / 0.6056 ≈ 798 + 660.5 = 1459
-screen_y = 278 + 200 / 0.6056 ≈ 278 + 330.2 = 608
+screen_x = 157 + 400 / 0.6891 ≈ 157 + 580.5 = 737
+screen_y = 120 + 200 / 0.6891 ≈ 120 + 290.2 = 410
 ```
 
-就在螢幕實體座標 (1459, 608) 點擊。`maps_to` 是影像涵蓋的螢幕矩形。視窗移動或改變大小後要重新 `shot`，`formula` 只對該次的影像有效。
+就在螢幕實體座標 (737, 410) 點擊。`maps_to` 是影像涵蓋的螢幕矩形。視窗移動或改變大小後要重新 `shot`，`formula` 只對該次的影像有效。
 
 **視窗原點與用戶區原點。** `formula` 換算到螢幕。對 `--hwnd` / `--pid` 的擷取，還會再給兩條公式換算到視窗，因為很多輸入工具是相對於視窗取座標的。請選擇與你自己的輸入工具一致的原點：
 

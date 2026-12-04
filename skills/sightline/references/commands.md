@@ -71,3 +71,5 @@ Use `--crop` on `wait` to watch only the part of the window that should change.
 
 **Limit of `--expect-change` / `--change`.** The baseline is the first captured frame, which arrives about 0.3 s after `sight` starts. A change that finished before then is not seen, so `TIMEOUT` with `changed:false` can mean "already updated": take a plain `shot` and look, or use `--baseline`.
 
+
+All commands accept `--pretty`. Check `ok` and read `warnings` every time; add `--pretty` only for human reading.

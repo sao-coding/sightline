@@ -25,3 +25,5 @@ Three formulas, three origins. **Pick the one that matches the origin your input
 - **Popups and menus.** A window with a popup (menu, dropdown) makes `shot` fall back to screen capture (warning `popups_included_via_screen_capture`); `maps_to` is the union rect (with `--crop`, just the cropped rect) and all formulas already account for it. To capture a popup yourself, use `--region` (screen capture).
 - **Stale formula.** Moving or resizing the window invalidates all three formulas; shoot again. `--crop` is window-relative, so it keeps selecting the same part of the window after a move.
 - **Large images.** The long edge is capped at 1024 px by default; use `--max-edge 0` (no downscaling) or `--scale` when you need full resolution, and remember the formulas divide by the reported `scale`.
+
+Do not add fixed sleeps after actions, and do not move the window to a fixed place before each shot: `--crop` and the window formulas work wherever the window is.

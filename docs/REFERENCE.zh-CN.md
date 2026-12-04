@@ -187,21 +187,21 @@ sightline 报告的所有坐标都是虚拟桌面上的**屏幕物理像素**。
 
 保存的图片通常比窗口小。`shot` 会给出缩放比例（`scale`，每个屏幕像素对应多少图片像素）和现成的换算公式，智能体不用自己算。
 
-**算例。** 一个 150% DPI 下的文件资源管理器窗口，物理尺寸 1691×953，用默认的 `--max-edge 1024` 截图：
+**算例。** 一个 100% DPI 下的窗口，物理尺寸 1486×793，用默认的 `--max-edge 1024` 截图（精简后的真实输出）：
 
 ```
-> sight shot --hwnd 3870832 --settle 300
-{"v":1,"ok":true,"data":{"path":"...\\shot-20261123-214403-422.jpg","image":{"w":1024,"h":577},"est_tokens":788,"maps_to":{"space":"screen_physical","x":798,"y":278,"w":1691,"h":953},"scale":0.6056,"dpi_scale":1.5,"monitor_dpi_scale":1.5,"formula":"screen_x = 798 + px / 0.6056; screen_y = 278 + py / 0.6056","settled":true,"elapsed_ms":726,"popups":[]},"warnings":[]}
+> sight shot --hwnd 96405698 --settle 300
+{"v":1,"ok":true,"data":{"path":"...\\shot-20261204-101500-123.jpg","image":{"w":1024,"h":546},"est_tokens":746,"maps_to":{"space":"screen_physical","x":157,"y":120,"w":1486,"h":793},"scale":0.6891,"dpi_scale":1.0,"monitor_dpi_scale":1.0,"formula":"screen_x = 157 + px / 0.6891; screen_y = 120 + py / 0.6891","settled":true,"changed":false,"change_ms":null,"elapsed_ms":2752,"popups":[]},"warnings":[]}
 ```
 
 模型在图片的 (400, 200) 处看到一个按钮，那么：
 
 ```
-screen_x = 798 + 400 / 0.6056 ≈ 798 + 660.5 = 1459
-screen_y = 278 + 200 / 0.6056 ≈ 278 + 330.2 = 608
+screen_x = 157 + 400 / 0.6891 ≈ 157 + 580.5 = 737
+screen_y = 120 + 200 / 0.6891 ≈ 120 + 290.2 = 410
 ```
 
-就在屏幕物理坐标 (1459, 608) 点击。`maps_to` 是图片覆盖的屏幕矩形。窗口移动或改变大小后要重新 `shot`，`formula` 只对当次的图片有效。
+就在屏幕物理坐标 (737, 410) 点击。`maps_to` 是图片覆盖的屏幕矩形。窗口移动或改变大小后要重新 `shot`，`formula` 只对当次的图片有效。
 
 **窗口原点与客户区原点。** `formula` 换算到屏幕。对 `--hwnd` / `--pid` 的截图，还会再给两条公式换算到窗口，因为很多输入工具是相对窗口取坐标的。请选择与你自己的输入工具一致的原点：
 

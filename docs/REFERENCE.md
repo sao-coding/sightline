@@ -270,23 +270,23 @@ scaled "logical" coordinates leak through.
 The saved image is usually smaller than the window. `shot` gives `scale` (image px per screen px)
 and a ready formula, so the agent never has to work it out.
 
-**Worked example.** A File Explorer window at 150% DPI, 1691×953 physical px, default
+**Worked example.** A window at 100% DPI, 1486×793 physical px, default
 `--max-edge 1024`:
 
 ```
-> sight shot --hwnd 3870832 --settle 300
-... "maps_to":{"x":798,"y":278,"w":1691,"h":953},"scale":0.6056,
-    "formula":"screen_x = 798 + px / 0.6056; screen_y = 278 + py / 0.6056" ...
+> sight shot --hwnd 96405698 --settle 300
+... "image":{"w":1024,"h":546},"est_tokens":746,"maps_to":{"x":157,"y":120,"w":1486,"h":793},"scale":0.6891,
+    "formula":"screen_x = 157 + px / 0.6891; screen_y = 120 + py / 0.6891" ...
 ```
 
 The model sees a button at image pixel (400, 200):
 
 ```
-screen_x = 798 + 400 / 0.6056 ≈ 1459
-screen_y = 278 + 200 / 0.6056 ≈ 608
+screen_x = 157 + 400 / 0.6891 ≈ 737
+screen_y = 120 + 200 / 0.6891 ≈ 410
 ```
 
-Click at physical screen (1459, 608). Re-run `shot` after any move or resize: `formula` is only
+Click at physical screen (737, 410). Re-run `shot` after any move or resize: `formula` is only
 valid for that image.
 
 **Window and client origins.** `formula` maps to the screen. For `--hwnd` / `--pid` shots, two more
