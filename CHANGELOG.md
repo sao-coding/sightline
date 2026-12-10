@@ -1,3 +1,19 @@
+## 0.3.0 (2026-12-10)
+
+### Breaking Changes
+
+#### `shot --max-edge` now defaults to 1024; `est_tokens` added
+
+- The default long edge of `shot` images dropped from 1568 to 1024 px, so default screenshots are smaller (fewer image tokens, but small text may need `--max-edge 0` or a larger value, or `--crop`). The `rec` default (800) is unchanged.
+- `shot` has a new `data.est_tokens` = ceil(w*h/750) of the saved image, and each `rec` `keyframes` entry has it too (the GIF does not).
+- Docs gain a short "Saving tokens" note.
+
+### Fixes
+
+#### Trim the sightline skill with progressive disclosure
+
+- `skills/sightline/SKILL.md` shrinks from 20.7 KB to about 5 KB: the observe loop, common flags, "Saving tokens", the coordinate-origin table and the exit codes stay; the details moved to `skills/sightline/references/` (`commands.md`, `baseline.md`, `coordinates.md`, `rec.md`, `errors.md`, `stat.md`).
+
 ## 0.2.0 (2026-11-24)
 
 ### Breaking Changes
