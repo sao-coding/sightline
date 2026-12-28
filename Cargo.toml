@@ -3,6 +3,11 @@ name = "sightline"
 version = "0.3.0"
 edition = "2024"
 license = "AGPL-3.0-only"
+description = "Observe and measure Windows apps for AI agents: screenshots, UI-settle waits, GIFs, CPU and memory. Never clicks or types."
+repository = "https://github.com/sao-coding/sightline"
+readme = "README.md"
+keywords = ["windows", "screenshot", "ai-agents", "cli", "gif"]
+categories = ["command-line-utilities", "development-tools"]
 
 [[bin]]
 name = "sight"
