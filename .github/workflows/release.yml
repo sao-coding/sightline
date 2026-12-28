@@ -54,7 +54,7 @@ jobs:
           Copy-Item install.ps1 dist/install.ps1
           $hash = (Get-FileHash dist/sight.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  sight.exe" | Set-Content -Encoding ascii dist/sight.exe.sha256
-          Copy-Item target/release/sight.exe, README.md, README.zh-CN.md, README.zh-TW.md, AGENTS.md, LICENSE, install.ps1 stage/
+          Copy-Item target/release/sight.exe, README.md, README.zh-CN.md, README.zh-TW.md, LICENSE, install.ps1 stage/
           Copy-Item docs stage/docs -Recurse
           Copy-Item skills stage/skills -Recurse
           Compress-Archive -Path stage/* -DestinationPath dist/sight-windows-x64.zip

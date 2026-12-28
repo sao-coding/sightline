@@ -4,11 +4,12 @@ Read this for every flag, the full `data` fields and example outputs of `list`, 
 
 ## Get the binary
 
-- Download `sight.exe` (or `sight-windows-x64.zip`, which also holds the READMEs, AGENTS.md and this skill) from the GitHub Releases page of the repository, and put it on `PATH`.
+- Download `sight.exe` (or `sight-windows-x64.zip`, which also holds the READMEs, the reference docs and this skill) from the GitHub Releases page of the repository, and put it on `PATH`.
 - Or build from source (Rust, Windows): `cargo build --release`; the binary is `target/release/sight.exe`.
 
 Check it works with `sight doctor`.
 
+## `list`, `shot`, `wait`
 
 ### `list`: find windows
 
@@ -51,7 +52,7 @@ Options:
 `data`: `path`, `image` (`w`,`h`), `est_tokens` (ceil(w*h/750) of the saved image), `maps_to` (`space`, `x`,`y`,`w`,`h`: the screen rect covered, crop included), `scale`, `dpi_scale`, `monitor_dpi_scale`, `formula`, then for windows `window`, `formula_window`, `formula_client`, and `settled`, `changed`, `change_ms`, `elapsed_ms`, and `popups[]` when popups were detected.
 
 ```json
-{"v":1,"ok":true,"data":{"path":"...\\shot-20261124-142440-362.png","image":{"w":300,"h":200},"maps_to":{"space":"screen_physical","x":307,"y":270,"w":300,"h":200},"scale":1.0,"dpi_scale":1.0,"monitor_dpi_scale":1.0,"formula":"screen_x = 307 + px / 1.0; screen_y = 270 + py / 1.0","window":{"frame":{"x":207,"y":150,"w":642,"h":452},"client":{"x":208,"y":181,"w":640,"h":420},"client_offset":{"x":1,"y":31}},"formula_window":"win_x = 100 + px / 1.0; win_y = 120 + py / 1.0","formula_client":"client_x = 99 + px / 1.0; client_y = 89 + py / 1.0","settled":true,"changed":true,"change_ms":307,"elapsed_ms":562,"popups":[]},"warnings":[]}
+{"v":1,"ok":true,"data":{"path":"...\\shot-20261124-142440-362.png","image":{"w":300,"h":200},"est_tokens":80,"maps_to":{"space":"screen_physical","x":307,"y":270,"w":300,"h":200},"scale":1.0,"dpi_scale":1.0,"monitor_dpi_scale":1.0,"formula":"screen_x = 307 + px / 1.0; screen_y = 270 + py / 1.0","window":{"frame":{"x":207,"y":150,"w":642,"h":452},"client":{"x":208,"y":181,"w":640,"h":420},"client_offset":{"x":1,"y":31}},"formula_window":"win_x = 100 + px / 1.0; win_y = 120 + py / 1.0","formula_client":"client_x = 99 + px / 1.0; client_y = 89 + py / 1.0","settled":true,"changed":true,"change_ms":307,"elapsed_ms":562,"popups":[]},"warnings":[]}
 ```
 
 `changed` / `change_ms` are always present: whether a frame differing from the first one was seen, and ms from command start to it (`null` when none). `settled:false` means the wait did not finish before the timeout; with `--expect-change` and no change the command fails with `TIMEOUT` (exit 5), still saves the latest frame, and `data.changed` is `false`.

@@ -21,7 +21,8 @@ desktop, cloaked windows and windows under 10 px are hidden.
 | `--limit <N>` | Max windows returned (default 50) |
 
 Each window has `hwnd`, `pid`, `exe`, `title`, `rect` (physical screen px), `monitor` (1-based),
-`dpi_scale`, `monitor_dpi_scale`, `minimized`. Minimized windows omit `rect` and `monitor`. If
+`dpi_scale`, `monitor_dpi_scale`, `minimized`. Minimized windows omit `rect` and `monitor`. A cut
+title adds `title_truncated:true`. `--limit` also applies with `--all`. If
 `--limit` cuts the list, `data` gets `total`, `limit` and `truncated:true`, plus a `list_truncated`
 warning: narrow with `--exe`, `--title` or `--pid`.
 
@@ -42,7 +43,7 @@ Screenshot to a file. Exactly one of `--pid`, `--hwnd`, `--region` is required.
 | `--min-change-px <N>` | `16` with `--expect-change`, else `1` | Differing pixels needed to count as a change (>= 1); `1` is an exact compare. Ignores noise such as a blinking caret |
 | `--settle <ms>` | off | Wait until the image has not changed for this long |
 | `--timeout <ms>` | `5000` | Overall timeout, shared by the change and settle phases |
-| `--out <path>` | temp dir | `.png` / `.jpg` / `.jpeg` picks the format. Default `%TEMP%\sightline\shot-<timestamp>.jpg` |
+| `--out <path>` | temp dir | `.png` / `.jpg` / `.jpeg` picks the format. Default `%TEMP%\sightline\shot-<timestamp>.jpg` (PNG when `--scale` > 1) |
 
 JPEG quality is 80. Window captures also return `popups` (possibly empty). Warnings are plain codes;
 details live in `data` fields (`other_candidates`, `baseline_size` and `size`). Codes:
@@ -225,14 +226,14 @@ recording. Uncover the window first when its popups matter.
 
 ```
 > sight rec --hwnd 11736012 --pad 20 --duration 3000 --keyframes 2 --out demo.gif
-{"v":1,"ok":true,"data":{"path":"...\\demo.gif","frames":2,"fps":10,"duration_ms":3000,"image":{"w":682,"h":492},"size_bytes":63545,"maps_to":{"space":"screen_physical","x":187,"y":130,"w":682,"h":492},"scale":1.0,"dpi_scale":1.0,"monitor_dpi_scale":1.0,"formula":"screen_x = 187 + px / 1.0; screen_y = 130 + py / 1.0","window":{"frame":{"x":207,"y":150,"w":642,"h":452},"client":{"x":208,"y":181,"w":640,"h":420},"client_offset":{"x":1,"y":31}},"formula_window":"win_x = -20 + px / 1.0; win_y = -20 + py / 1.0","formula_client":"client_x = -21 + px / 1.0; client_y = -51 + py / 1.0","source":"screen","source_reason":"auto_not_occluded","occlusion_events":[],"stopped":"duration","elapsed_ms":3378,"keyframes":[{"t_ms":1,"path":"...\\demo-key1.png"},{"t_ms":800,"path":"...\\demo-key2.png"}]},"warnings":[]}
+{"v":1,"ok":true,"data":{"path":"...\\demo.gif","frames":2,"fps":10,"duration_ms":3000,"image":{"w":682,"h":492},"size_bytes":63545,"maps_to":{"space":"screen_physical","x":187,"y":130,"w":682,"h":492},"scale":1.0,"dpi_scale":1.0,"monitor_dpi_scale":1.0,"formula":"screen_x = 187 + px / 1.0; screen_y = 130 + py / 1.0","window":{"frame":{"x":207,"y":150,"w":642,"h":452},"client":{"x":208,"y":181,"w":640,"h":420},"client_offset":{"x":1,"y":31}},"formula_window":"win_x = -20 + px / 1.0; win_y = -20 + py / 1.0","formula_client":"client_x = -21 + px / 1.0; client_y = -51 + py / 1.0","source":"screen","source_reason":"auto_not_occluded","occlusion_events":[],"stopped":"duration","elapsed_ms":3378,"keyframes":[{"t_ms":1,"path":"...\\demo-key1.png","est_tokens":448},{"t_ms":800,"path":"...\\demo-key2.png","est_tokens":448}]},"warnings":[]}
 ```
 
 Running it in the background while acting (the start takes about 0.3 s per monitor session, in
 parallel; wait ~0.7 s before the first action):
 
 ```powershell
-$job = Start-Job { sight rec --hwnd 11736012 --duration 10000 --until-settled 500 --out C:\tmp\demo.gif }
+$job = Start-Job { sight rec --hwnd 11736012 --duration 10000 --until-settled 500 --keyframes 3 --out C:\tmp\demo.gif }
 Start-Sleep -Milliseconds 700
 # ... act with your own tool ...
 $rec = Receive-Job $job -Wait -AutoRemoveJob | ConvertFrom-Json
@@ -260,6 +261,11 @@ Sample CPU and memory of a process and, by default, all its descendants.
 ### `doctor`
 
 Lists monitors: `index`, `rect` (physical virtual-desktop px), `dpi_scale`, `primary`.
+
+```
+> sight doctor
+{"v":1,"ok":true,"data":{"monitors":[{"index":2,"rect":{"x":0,"y":0,"w":2560,"h":1440},"dpi_scale":1.5,"primary":true},{"index":1,"rect":{"x":2560,"y":0,"w":2560,"h":1440},"dpi_scale":1.0,"primary":false}]},"warnings":[]}
+```
 
 ## Coordinates and DPI
 
@@ -327,14 +333,15 @@ of the window.
 **`dpi_scale` vs `monitor_dpi_scale`.** The first is the window's own DPI / 96, the second is its
 monitor's scale. A DPI-unaware app reports `1.0` on a 150% monitor because Windows stretches its
 bitmap. When they differ, `shot` warns `window_dpi_unaware_or_virtualized`: the formula is still
-in physical px, but check that your input tool uses physical px too.
+in physical px, but check that your input tool uses physical px too. With `--region`, both values
+come from the monitor under the region's top-left corner.
 
 **Popups.** Window capture does not include menus, dropdowns or tooltips, because they are
 separate top-level windows. If visible popups of the same process overlap the target (owned by
 it, or class `#32768`, `tooltips_class32`, `ComboLBox`, `Xaml_WindowedPopupClass`,
 `Microsoft.UI.Content.PopupWindowSiteBridge`), `shot` captures the screen area covering the
 window plus its popups instead. It warns `popups_included_via_screen_capture`, lists them in
-`data.popups`, and every formula already accounts for the larger area (with `--crop`, the area is just the cropped
+`data.popups` (`hwnd`, `class`, `via`), and every formula already accounts for the larger area (with `--crop`, the area is just the cropped
 rect). In this mode other apps drawn
 over that area also appear in the image.
 
@@ -348,12 +355,17 @@ Every command prints exactly one JSON line on stdout:
 ```
 
 Check `ok`, then read `warnings`. `hint` names the next step. A failure can still carry `data`:
-on a `--settle` or `--expect-change` `TIMEOUT` the latest frame was saved anyway and is usable.
+on a `--settle` or `--expect-change` `TIMEOUT` the latest frame was saved anyway and is usable:
+
+```
+> sight shot --hwnd 15603054 --settle 300 --timeout 200
+{"v":1,"ok":false,"error":{"code":"TIMEOUT","message":"image did not settle within --timeout 200ms (saved the latest frame anyway)","hint":"increase --timeout or --settle; with --expect-change/--change, make sure the action really changes pixels in the target"},"data":{"path":"...\\shot-20261123-214420-128.jpg",...,"settled":false,"elapsed_ms":365,"popups":[]}}
+```
 
 | Code | Exit | Meaning | `hint` |
 |---|---|---|---|
 | (success) | 0 | | |
-| `INVALID_ARGS` | 1 | Bad or conflicting flags, `--crop` with `--region`, a `--crop` outside the window, or a `--baseline` that is unreadable, from another target or `--crop`, or a foreign image of another size | run `sight --help` for usage (for a bad `--crop`, the hint gives the window size) |
+| `INVALID_ARGS` | 1 | Bad or conflicting flags (parse errors included), `--crop` with `--region`, a `--crop` outside the window, or a `--baseline` that is unreadable, from another target or `--crop`, or a foreign image of another size | run `sight --help` for usage (for a bad `--crop`, the hint gives the window size) |
 | `TARGET_NOT_FOUND` | 2 | No such pid / hwnd / visible window | run `sight list` to see available targets |
 | `WINDOW_MINIMIZED` | 3 | Target is minimized | restore the window and retry |
 | `WINDOW_PROTECTED` | 3 | Window opted out of capture; do not retry | the window opted out of capture (display affinity) |

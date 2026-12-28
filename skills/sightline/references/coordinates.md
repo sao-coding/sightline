@@ -4,6 +4,8 @@ Read this when you map image pixels to clicks, use a popup/menu, or get a DPI wa
 
 `px, py` are pixels in the saved image. `scale` is often not 1.0 (large windows are downscaled by `--max-edge`), so never assume it; always use the formula from the same `shot` result. Results are physical pixels, and screen coordinates can be negative on multi-monitor setups. Formulas are only valid for that image: re-run `shot` after any move or resize.
 
+Every formula has the same shape: `screen_x = <x0> + px / <scale>; screen_y = <y0> + py / <scale>`, with `win_x` / `client_x` in the other two.
+
 Three formulas, three origins. **Pick the one that matches the origin your input tool uses.**
 
 | Field | Origin | Example |

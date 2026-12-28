@@ -3,7 +3,6 @@ use std::borrow::Cow;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
-#[allow(dead_code)]
 pub enum SightError {
     #[error("{0}")]
     InvalidArgs(String),

@@ -26,7 +26,7 @@ body:
     attributes:
       label: Version
       description: Output of `sight --version`.
-      placeholder: sight 0.1.0
+      placeholder: sight 0.3.0
     validations:
       required: true
   - type: input

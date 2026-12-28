@@ -27,7 +27,7 @@ CI runs the same four commands on Windows. Please run them before you push.
 - Keep a change focused. Add a unit test for new pure logic, and a test that fails without the fix
   for a bug fix.
 - If behaviour or flags change, update `README.md`, the translations (`README.zh-CN.md`,
-  `README.zh-TW.md`), `docs/REFERENCE*.md`, `AGENTS.md` and `skills/sightline/SKILL.md`.
+  `README.zh-TW.md`), `docs/REFERENCE*.md` and the skill (`skills/sightline/SKILL.md` and its `references/`).
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
   `feat: ...`, `fix: ...`, `docs: ...`, `ci: ...`, `chore: ...`.
 
