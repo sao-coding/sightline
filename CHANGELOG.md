@@ -1,3 +1,28 @@
+## 0.3.1 (2026-12-28)
+
+### Fixes
+
+#### Install with Scoop or as a Claude Code plugin
+
+- Scoop: `scoop bucket add sightline https://github.com/sao-coding/sightline`, then `scoop install sightline/sight`.
+- Claude Code plugin (the skill only): `claude plugin marketplace add sao-coding/sightline`, then `claude plugin install sightline@sightline`.
+
+#### install.ps1 keeps the user PATH as REG_EXPAND_SZ
+
+- The installer and `-Uninstall` now read and write the raw `HKCU\Environment\Path` value and keep its kind, so entries such as `%PNPM_HOME%\bin` keep working. Running programs are told about the change with `WM_SETTINGCHANGE`. (#14)
+- The README no longer suggests a PowerShell command for a manual PATH change; it points to the Windows environment variable settings instead.
+- The skill's `license` field now says AGPL-3.0-only, the same as the project (it said MIT by mistake).
+
+#### sight.exe runs on a clean Windows
+
+- `sight.exe` now links the C runtime statically, so it no longer needs the Visual C++ Redistributable (`vcruntime140.dll`). Before, it failed to start on a clean Windows with exit code `0xC0000135`.
+
+#### Shorter install docs, and `AGENTS.md` is gone
+
+- Install the Agent Skill with `npx skills add sao-coding/sightline -g`.
+- `AGENTS.md` is removed, also from `sight-windows-x64.zip`. Its content is in `skills/sightline/`.
+- The README install section is shorter, and stale examples in the docs are fixed. The CLI behaves as before.
+
 ## 0.3.0 (2026-12-21)
 
 ### Breaking Changes
