@@ -16,7 +16,7 @@ changing, and tells the agent how image pixels map to screen, window and client 
 measures CPU and memory of a whole process tree. It **only observes**: it never clicks, types or
 moves the mouse. The agent acts with its own tools, then uses sightline to check the result.
 
-[Why](#why-sightline) • [Install](#install) • [Quick start](#quick-start) • [Use with agents](#use-it-with-ai-agents) • [Reference](docs/REFERENCE.md) • [FAQ](#faq)
+[Install](#install) • [Quick start](#quick-start) • [Why](#why-sightline) • [Use with agents](#use-it-with-ai-agents) • [Reference](docs/REFERENCE.md) • [FAQ](#faq)
 
 ```
 sight list --exe notepad                  # which window?
@@ -25,75 +25,54 @@ sight wait --hwnd 15603054 --change --settle 300   # after my click: has the UI 
 sight stat --pid 19668 --duration 2000    # how much CPU and RAM?
 ```
 
-## Why sightline
-
-Asked to "check the dialog looks right", an agent on Windows usually writes a throwaway
-PowerShell script: `Start-Sleep 3`, `CopyFromScreen`, a hard-coded PID. sightline replaces that.
-
-| The throwaway script | What goes wrong | sightline |
-|---|---|---|
-| `Start-Sleep 3` | Too short is flaky, too long is slow | `--settle 300` waits until pixels stop changing, with a timeout and an honest `settled:false` |
-| `Start-Sleep 0.5` after a click | The UI may not have started changing yet, so a plain settle returns the old frame | `--expect-change` waits for pixels to differ from a baseline first, then settles |
-| `CopyFromScreen` | Whatever is on top ends up in the image | `shot --hwnd` captures the window itself, even when covered |
-| Window capture APIs | Right-click menus are separate windows and get missed | The app's own popups are detected and included |
-| The model resizes the image | Pixel positions no longer match the screen | Every shot returns a `formula` from image px to screen px |
-| Hand-cut `Crop`, window moved to a fixed spot first | Breaks when the window is somewhere else | `--crop x,y,w,h` is window-relative and position-independent; `formula_window` and `formula_client` map pixels to window and client coordinates |
-| 150% DPI scaling | Hand-made coordinate math breaks | Per-Monitor DPI aware; reports `dpi_scale` and `monitor_dpi_scale` |
-| `Get-Process` | One process, hard-coded PID | `list` finds the PID; `stat` covers the whole tree with avg / p95 / max |
-| Free-form text | The agent parses prose and guesses what failed | One JSON line, stable error codes, and a `hint` naming the next step |
-
-Images are written to a file and only the **path** is returned, never base64, so a screenshot
-costs one file read instead of thousands of tokens.
-
-**Saving tokens.** Image tokens are about width × height / 750, whatever the file format or size; `shot` reports `est_tokens` and `rec` adds it to each keyframe. The default `--max-edge` is 1024. Use `--crop` to the area you care about; use `--max-edge 0` or a larger value only when you need to read small text; use `wait` (no image, 0 image tokens) to check that the UI is ready. JPEG vs PNG does not change the token cost.
-
-## Commands
-
-| Command | Answers | Notes |
-|---|---|---|
-| `list` | Which windows exist, and which PID / HWND do I target? | Rect, monitor, DPI, minimized state; noisy windows hidden by default |
-| `shot` | What does this window look like now? | Covered windows, popups, change and settle wait, window-relative `--crop`, coordinate formulas |
-| `wait` | Has the UI changed and settled after my action? | Same waiting as `shot`, no image; `changed`, `change_ms`, `settled` |
-| `rec` | Show me what happened: an animated GIF | Window, crop or region to GIF; merges identical frames; `--until-settled`, `--keyframes` stills |
-| `stat` | How much CPU and RAM over time? | Whole process tree (Electron, browsers, games); private bytes |
-| `doctor` | What monitors and DPI scales does this machine have? | First stop when something looks off |
-
 ## Install
 
-**PowerShell one-liner** (installs to `%LOCALAPPDATA%\Programs\sight` and adds it to your user `PATH`):
+**PowerShell one-liner:**
 
 ```powershell
 irm https://raw.githubusercontent.com/sao-coding/sightline/main/install.ps1 | iex
 ```
 
-Open a **new terminal** afterwards so the `PATH` change is picked up, then check with `sight doctor`.
-Pin a version, change the folder, or uninstall:
+Open a **new terminal**, then run `sight doctor`.
+
+<details>
+<summary>Pin a version, change the folder, uninstall</summary>
+
+The default folder is `%LOCALAPPDATA%\Programs\sight`; the script adds it to your user `PATH`.
 
 ```powershell
-$env:SIGHT_VERSION = "0.1.0"; irm https://raw.githubusercontent.com/sao-coding/sightline/main/install.ps1 | iex
+# pin a version
+$env:SIGHT_VERSION = "0.3.0"; irm https://raw.githubusercontent.com/sao-coding/sightline/main/install.ps1 | iex
+# install somewhere else
 $env:SIGHT_INSTALL_DIR = 'D:\tools\sight'; irm https://raw.githubusercontent.com/sao-coding/sightline/main/install.ps1 | iex
+# uninstall
 $env:SIGHT_UNINSTALL = 1; irm https://raw.githubusercontent.com/sao-coding/sightline/main/install.ps1 | iex
 ```
 
 The script verifies the download against the `sight.exe.sha256` published with each release.
 
-**Manual.** Download `sight.exe` from [Releases](../../releases) (`sight-windows-x64.zip` also holds the
-docs and the skill), put it in a folder, and add that folder to `PATH`:
+</details>
+
+<details>
+<summary>Manual install</summary>
+
+1. Download `sight.exe` from [Releases](../../releases) (`sight-windows-x64.zip` also holds the docs and the skill) and put it in a folder, for example `C:\tools\sight`.
+2. Add that folder to `PATH`: Settings → System → About → Advanced system settings → Environment Variables → `Path` → New.
+3. Restart the terminal (and the agent). Agents must be able to find `sight` on their `PATH`.
+
+</details>
+
+<details>
+<summary>From source</summary>
+
+You need Windows 10/11 and a Rust toolchain.
 
 ```powershell
-# example: C:\tools\sight (user PATH, no admin needed)
-$p = (Get-Item HKCU:\Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
-Set-ItemProperty HKCU:\Environment Path "$p;C:\tools\sight" -Type ExpandString
+cargo build --release     # the binary is target\release\sight.exe
+cargo test
 ```
 
-Or via Settings → System → About → Advanced system settings → Environment Variables → `Path` → New.
-Restart the terminal (and the agent) afterwards. Agents must be able to find `sight` on their `PATH`.
-
-**From source** (Windows 10/11, Rust toolchain):
-
-```powershell
-cargo build --release     # target\release\sight.exe
-```
+</details>
 
 ## Quick start
 
@@ -115,8 +94,8 @@ One turn of the agent loop:
 2. **Look.** Open `data.path` with the agent's image viewer.
 
    ```
-   > sight shot --hwnd 15603054 --settle 300
-   {"v":1,"ok":true,"data":{"path":"C:\\Users\\me\\AppData\\Local\\Temp\\sightline\\shot-20261123-214402-405.jpg","image":{"w":1178,"h":637},"maps_to":{"space":"screen_physical","x":3010,"y":362,"w":1178,"h":637},"scale":1.0,"formula":"screen_x = 3010 + px / 1.0; screen_y = 362 + py / 1.0","settled":true,"elapsed_ms":945,"popups":[]},"warnings":[]}
+   > sight shot --hwnd 15603054 --settle 300 --max-edge 0
+   {"v":1,"ok":true,"data":{"path":"C:\\Users\\me\\AppData\\Local\\Temp\\sightline\\shot-20261123-214402-405.jpg","image":{"w":1178,"h":637},"est_tokens":1001,"maps_to":{"space":"screen_physical","x":3010,"y":362,"w":1178,"h":637},"scale":1.0,"dpi_scale":1.0,"monitor_dpi_scale":1.0,"formula":"screen_x = 3010 + px / 1.0; screen_y = 362 + py / 1.0","settled":true,"elapsed_ms":945,"popups":[]},"warnings":[]}
    ```
 
 3. **Act** with the agent's own input tool, at coordinates computed from the formulas below.
@@ -157,7 +136,7 @@ One turn of the agent loop:
 
    ```
    > sight stat --pid 17400 --duration 2000
-   {"v":1,"ok":true,"data":{"pid":17400,"exe":"powershell.exe","duration_ms":2038,"samples":4,"logical_cores":16,"cpu_core_pct":{"avg":100.42,"p95":104.98,"max":104.98},"cpu_total_pct":{"avg":6.28,"p95":6.56,"max":6.56},"mem_mb":{"avg":52.87,"p95":52.87,"max":52.87},"processes":[...]},"warnings":[]}
+   {"v":1,"ok":true,"data":{"pid":17400,"exe":"powershell.exe","duration_ms":2038,"samples":4,"logical_cores":16,"cpu_core_pct":{"avg":100.42,"p95":104.98,"max":104.98},"cpu_total_pct":{"avg":6.28,"p95":6.56,"max":6.56},"mem_mb":{"avg":52.87,"p95":52.87,"max":52.87},"mem_measure":"private_bytes: ...","processes":[...]},"warnings":[]}
    ```
 
    One full core (`cpu_core_pct` ≈ 100) out of 16 (`cpu_total_pct` ≈ 6.3): a busy loop.
@@ -174,27 +153,12 @@ Start-Sleep -Milliseconds 700                       # capture needs ~0.3 s to st
 $rec = Receive-Job $job -Wait -AutoRemoveJob | ConvertFrom-Json   # data.path, data.keyframes[].path
 ```
 
-The result has `frames`, `fps`, `duration_ms`, `size_bytes` and the same coordinate formulas as
-`shot`. Identical frames are merged (a static window is one long frame), and `--keyframes 3` also
-saves PNG stills of the biggest changes so an agent can check the recording without decoding the
-GIF. Defaults: `--fps 10` (max 30), `--max-edge 800`.
-
-`rec` picks one capture source when it starts and never switches: `--source auto` (default) uses
-screen capture of the window's rect, which includes menus, tooltips and popups, unless another window
-covers the target, and then window capture (`source`, `source_reason` and the warning
-`rec_window_source_no_popups` say which). `--pad 40` also records 40 px around the window so a
-dropdown that sticks out is included. The capture follows a window that moves; windows covering it
-mid-recording are listed in `occlusion_events`.
+`--keyframes 3` also saves PNG stills, so an agent can check the recording without decoding the GIF.
+Capture sources, popups and occlusion: [`rec` in the reference](docs/REFERENCE.md#rec).
 
 ### Coordinates: pick the origin your input tool uses
 
-For a window shot, `shot` returns one formula per origin. Use the one that matches the origin of
-your own input tool, with `px, py` in the saved image:
-
-```
-> sight shot --hwnd 11736012 --crop 100,120,300,200 --max-edge 0
-{"v":1,"ok":true,"data":{"image":{"w":300,"h":200},"maps_to":{"space":"screen_physical","x":307,"y":270,"w":300,"h":200},"scale":1.0,"formula":"screen_x = 307 + px / 1.0; screen_y = 270 + py / 1.0","window":{"frame":{"x":207,"y":150,"w":642,"h":452},"client":{"x":208,"y":181,"w":640,"h":420},"client_offset":{"x":1,"y":31}},"formula_window":"win_x = 100 + px / 1.0; win_y = 120 + py / 1.0","formula_client":"client_x = 99 + px / 1.0; client_y = 89 + py / 1.0","settled":true,"changed":false,"change_ms":null,"elapsed_ms":351,"popups":[]},"warnings":[]}
-```
+For a window shot, `shot` returns one formula per origin, with `px, py` in the saved image:
 
 | Field | Origin | Use it for |
 |---|---|---|
@@ -202,26 +166,66 @@ your own input tool, with `px, py` in the saved image:
 | `formula_window` | top-left of the window's DWM frame | tools relative to the window; same origin as `--crop` |
 | `formula_client` | top-left of the client area, below the title bar | tools relative to the client area |
 
-`window.frame` and `window.client` are in screen px; `client_offset` is the client top-left minus
-the frame top-left. Image point (50, 40) above is screen (357, 310), window (150, 160), client
-(149, 129).
+`--crop x,y,w,h` is window-relative, so it selects the same part of the window wherever the window
+is. Worked examples: [Coordinates and DPI](docs/REFERENCE.md#coordinates-and-dpi).
 
-`--crop x,y,w,h` is relative to the window frame, so it selects the same part of the window
-wherever the window is. It is applied before `--scale` and `--max-edge`; `--max-edge 0` disables
-downscaling, so `--crop ... --max-edge 0` is exactly w×h pixels. It works with `--hwnd` and `--pid`
-(not `--region`), and `wait` accepts it too.
+## Commands
+
+| Command | Answers | Notes |
+|---|---|---|
+| `list` | Which windows exist, and which PID / HWND do I target? | Rect, monitor, DPI, minimized state; noisy windows hidden by default |
+| `shot` | What does this window look like now? | Covered windows, popups, change and settle wait, window-relative `--crop`, coordinate formulas |
+| `wait` | Has the UI changed and settled after my action? | Same waiting as `shot`, no image; `changed`, `change_ms`, `settled` |
+| `rec` | Show me what happened: an animated GIF | Window, crop or region to GIF; merges identical frames; `--until-settled`, `--keyframes` stills |
+| `stat` | How much CPU and RAM over time? | Whole process tree (Electron, browsers, games); private bytes |
+| `doctor` | What monitors and DPI scales does this machine have? | First stop when something looks off |
+
+## Why sightline
+
+Asked to "check the dialog looks right", an agent on Windows usually writes a throwaway
+PowerShell script: `Start-Sleep 3`, `CopyFromScreen`, a hard-coded PID. sightline replaces that.
+
+| The throwaway script | What goes wrong | sightline |
+|---|---|---|
+| `Start-Sleep 3` | Too short is flaky, too long is slow | `--settle 300` waits until pixels stop changing, with a timeout and an honest `settled:false` |
+| `Start-Sleep 0.5` after a click | The UI may not have started changing yet, so a plain settle returns the old frame | `--expect-change` waits for pixels to differ from a baseline first, then settles |
+| `CopyFromScreen` | Whatever is on top ends up in the image | `shot --hwnd` captures the window itself, even when covered |
+| Window capture APIs | Right-click menus are separate windows and get missed | The app's own popups are detected and included |
+| The model resizes the image | Pixel positions no longer match the screen | Every shot returns a `formula` from image px to screen px |
+| Hand-cut `Crop`, window moved to a fixed spot first | Breaks when the window is somewhere else | `--crop x,y,w,h` is window-relative and position-independent; `formula_window` and `formula_client` map pixels to window and client coordinates |
+| 150% DPI scaling | Hand-made coordinate math breaks | Per-Monitor DPI aware; reports `dpi_scale` and `monitor_dpi_scale` |
+| `Get-Process` | One process, hard-coded PID | `list` finds the PID; `stat` covers the whole tree with avg / p95 / max |
+| Free-form text | The agent parses prose and guesses what failed | One JSON line, stable error codes, and a `hint` naming the next step |
+
+Images are written to a file and only the **path** is returned, never base64, so a screenshot
+costs one file read instead of thousands of tokens.
+
+**Saving tokens.** Image tokens are about width × height / 750, whatever the file format or size; `shot` reports `est_tokens` and `rec` adds it to each keyframe. The default `--max-edge` is 1024. Use `--crop` to the area you care about; use `--max-edge 0` or a larger value only when you need to read small text; use `wait` (no image, 0 image tokens) to check that the UI is ready. JPEG vs PNG does not change the token cost.
 
 ## Use it with AI agents
 
-- **[AGENTS.md](AGENTS.md)** is a one-page brief: commands, the observe loop, the coordinate
-  formula, and what to do for each error code. Codex, Cursor and others read it automatically in
-  this repo; copy it, or link to it, from your own project's instructions.
-- **`skills/sightline/SKILL.md`** is the same guidance as an Agent Skill, loaded only when needed.
-  For Claude Code:
+Install the Agent Skill with the [`skills`](https://github.com/vercel-labs/skills) CLI (needs Node.js 22.20+):
 
-  ```
-  xcopy /E /I skills\sightline %USERPROFILE%\.claude\skills\sightline
-  ```
+```
+npx skills add sao-coding/sightline -g
+```
+
+This installs it into `~/.claude/skills` (Claude Code) and the other supported agents. Leave out `-g`
+to install into the current project. The agent loads the skill only when it needs it.
+
+<details>
+<summary>Copy the folder by hand</summary>
+
+The `skills\sightline` folder is in this repository and in `sight-windows-x64.zip`. For Claude Code:
+
+```
+xcopy /E /I skills\sightline %USERPROFILE%\.claude\skills\sightline
+```
+
+For another agent, put the same folder in its skills directory, or point its instructions at
+`skills/sightline/SKILL.md`.
+
+</details>
 
 Make sure `sight` is on the agent's `PATH` (see [Install](#install)).
 
@@ -238,13 +242,6 @@ output contract and the error codes are in **[docs/REFERENCE.md](docs/REFERENCE.
 
 **Why don't `stat` numbers match Task Manager?** Memory is *private bytes* (commit), not
 Task Manager's "private working set".
-
-## Building from source
-
-```powershell
-cargo build --release --locked
-cargo test
-```
 
 ## Limitations
 
