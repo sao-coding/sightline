@@ -18,7 +18,7 @@ On failure the envelope may still carry `data` (for example the saved image afte
 
 ## Pitfalls
 
-- **Minimized windows** cannot be captured (`WINDOW_MINIMIZED`) have no `rect`/`monitor` in `list`. Restore them first.
+- **Minimized windows** cannot be captured (`WINDOW_MINIMIZED`) and have no `rect`/`monitor` in `list`. Restore them first.
 - **Race after a click.** Plain `--settle` can return the old frame if the UI has not started changing yet; use `--expect-change` / `wait --change`.
 - **`--pid` picks the largest visible window**; when an app has several windows use `list` and `--hwnd`.
 - Untested: `WINDOW_PROTECTED`, classic Win32 `#32768` menus, and windows at a DPI scale other than 100%.

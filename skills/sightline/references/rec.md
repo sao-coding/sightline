@@ -14,12 +14,12 @@ Records an animated GIF for README demos or test evidence. It **blocks** until `
 | `--cursor` | off | include the mouse cursor |
 | `--fps N` | 10 | sampling rate, 1 to 30 |
 | `--max-edge N` | 800 | downscale so the long edge is at most N px; `0` = full size |
-| `--until-settled ms` | off | stop early once the image changed and then stayed unchanged this long. It arms at the first change, so a static window at the start does not end the recording |
+| `--until-settled ms` | off | stop early once the image changed and then stayed unchanged this long. It arms at the first change, so a static window at the start does not end the recording; if nothing ever changes, the full `--duration` is recorded |
 | `--keyframes N` | 0 | also save N PNG stills: first, last and the biggest changes in between |
 | `--crop`, target flags | | same meaning as for `shot`; with the screen source `--crop` is relative to the frame and may reach into the `--pad` area |
 | `--out path` | temp dir `sightline/` | GIF path (stills go next to it as `<name>-keyN.png`) |
 
-**One source, chosen at the start, never switched.**
+**One source, chosen at the start, never switched.** Leave `--source auto` unless you know better.
 
 - `screen` records the screen rect of the window (frame plus `--pad`): what the user sees, so menus, tooltips and popups are included, and so is anything covering the window.
 - `window` records the window itself with window capture: unaffected by covering windows, but separate popup windows are not recorded.
@@ -30,7 +30,7 @@ Records an animated GIF for README demos or test evidence. It **blocks** until `
 Identical frames are merged by extending the previous frame's delay, so a mostly static window gives few frames. `data`: `path`, `frames`, `fps`, `duration_ms` (length of the GIF), `image`, `size_bytes`, `source`, `source_reason`, `stopped` (`duration` or `settled`), `elapsed_ms`, the same `maps_to`, `scale`, `formula`, `window`, `formula_window`, `formula_client` as `shot` (they map GIF pixels, and keyframe pixels, to coordinates as of the start of recording), `occlusion_events` (window targets), `moved` and `keyframes:[{t_ms,path,est_tokens}]` when applicable (`t_ms` counts from the start of the GIF). Warnings: `gif_large` (over about 10 MB), `rec_window_source_no_popups`, `rec_window_resized`, `rec_occlusion_changed`, `rec_pad_ignored`.
 
 ```json
-{"v":1,"ok":true,"data":{"path":"...\\demo.gif","frames":2,"fps":10,"duration_ms":3000,"image":{"w":682,"h":492},"size_bytes":63545,"maps_to":{"space":"screen_physical","x":187,"y":130,"w":682,"h":492},"scale":1.0,"dpi_scale":1.0,"monitor_dpi_scale":1.0,"formula":"screen_x = 187 + px / 1.0; screen_y = 130 + py / 1.0","window":{"frame":{"x":207,"y":150,"w":642,"h":452},"client":{"x":208,"y":181,"w":640,"h":420},"client_offset":{"x":1,"y":31}},"formula_window":"win_x = -20 + px / 1.0; win_y = -20 + py / 1.0","formula_client":"client_x = -21 + px / 1.0; client_y = -51 + py / 1.0","source":"screen","source_reason":"auto_not_occluded","occlusion_events":[],"stopped":"duration","elapsed_ms":3378,"keyframes":[{"t_ms":1,"path":"...\\demo-key1.png","est_tokens":448},{"t_ms":800,"path":"...\\demo-key2.png"}]},"warnings":[]}
+{"v":1,"ok":true,"data":{"path":"...\\demo.gif","frames":2,"fps":10,"duration_ms":3000,"image":{"w":682,"h":492},"size_bytes":63545,"maps_to":{"space":"screen_physical","x":187,"y":130,"w":682,"h":492},"scale":1.0,"dpi_scale":1.0,"monitor_dpi_scale":1.0,"formula":"screen_x = 187 + px / 1.0; screen_y = 130 + py / 1.0","window":{"frame":{"x":207,"y":150,"w":642,"h":452},"client":{"x":208,"y":181,"w":640,"h":420},"client_offset":{"x":1,"y":31}},"formula_window":"win_x = -20 + px / 1.0; win_y = -20 + py / 1.0","formula_client":"client_x = -21 + px / 1.0; client_y = -51 + py / 1.0","source":"screen","source_reason":"auto_not_occluded","occlusion_events":[],"stopped":"duration","elapsed_ms":3378,"keyframes":[{"t_ms":1,"path":"...\\demo-key1.png","est_tokens":448},{"t_ms":800,"path":"...\\demo-key2.png","est_tokens":448}]},"warnings":[]}
 ```
 
 Run it in the background while you act, because it blocks:
@@ -49,4 +49,4 @@ A covered window that opens a menu: real menus are topmost windows and are drawn
 
 Image tokens: each `keyframes` entry also has `est_tokens` (ceil(w*h/750) of that PNG still); the GIF itself has none. Pass `--keyframes` and look at the stills instead of decoding the GIF.
 
-`rec` blocks: run it in the background (see above) and wait ~0.7 s before acting.
+`rec` blocks: start it in the background (see above) before you act and wait ~0.7 s (one capture session per monitor is started, in parallel).
