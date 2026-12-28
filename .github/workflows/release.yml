@@ -23,6 +23,8 @@ jobs:
       github.event.pull_request.head.ref == 'release' &&
       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.notes.outputs.version }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -68,10 +70,12 @@ jobs:
       # knope titles the release "0.1.0 (date)". Retitle it "v0.1.0" and put the
       # install commands for exactly this version above the changelog.
       - name: Retitle release and add install notes
+        id: notes
         shell: bash
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           changes=$(gh release view "$tag" --json body -q .body)
           {
             echo '## Install'
@@ -89,3 +93,64 @@ jobs:
           gh release edit "$tag" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md"
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # These jobs live here, not in an `on: release` workflow: a release published
+  # with GITHUB_TOKEN does not start other workflows.
+
+  # main only accepts pull requests, so the Scoop manifest bump is a PR.
+  scoop:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+
+      - name: Open a PR that updates bucket/sight.json
+        shell: bash
+        run: |
+          gh release download "v$VERSION" -p sight.exe.sha256 -D "$RUNNER_TEMP"
+          hash=$(cut -d' ' -f1 "$RUNNER_TEMP/sight.exe.sha256")
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/sight.exe"
+          jq --indent 4 --arg v "$VERSION" --arg u "$url" --arg h "$hash" \
+            '.version = $v | .architecture."64bit".url = $u | .architecture."64bit".hash = $h' \
+            bucket/sight.json > "$RUNNER_TEMP/sight.json"
+          cp "$RUNNER_TEMP/sight.json" bucket/sight.json
+          if git diff --quiet; then
+            echo "bucket/sight.json is already at $VERSION."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="scoop/v$VERSION"
+          title="chore(scoop): update the manifest to v$VERSION"
+          git switch -C "$branch"
+          git commit -am "$title"
+          git push --force origin "$branch"
+          if [ -z "$(gh pr list --head "$branch" --json number -q '.[]')" ]; then
+            gh pr create --base main --head "$branch" --title "$title" --body "Points the Scoop bucket at the v$VERSION release."
+          fi
+
+  # Does nothing until the WINGET_TOKEN secret exists. See packaging/README.md.
+  winget:
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - name: Submit the new version to microsoft/winget-pkgs
+        if: env.WINGET_TOKEN != ''
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: SaoCoding.Sightline
+          version: ${{ needs.release.outputs.version }}
+          release-tag: v${{ needs.release.outputs.version }}
+          installers-regex: '^sight\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}

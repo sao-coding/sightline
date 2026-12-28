@@ -65,6 +65,8 @@ Releases go through a pull request, because `main` does not accept direct pushes
    it finds nothing pending and opens no new PR.
 4. The `Release` workflow runs on that merge: it builds `sight.exe`, tags `vX.Y.Z` and publishes
    the GitHub release with the assets.
+5. Merge the Scoop manifest PR that the same run opens. winget is covered in
+   [packaging/README.md](packaging/README.md).
 
 Checks do not run automatically on a PR opened by `GITHUB_TOKEN`; if a check becomes required,
 add a `RELEASE_TOKEN` secret (a PAT or GitHub App token) so the release PR triggers CI.
