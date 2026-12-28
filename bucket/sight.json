@@ -1,0 +1,24 @@
+{
+    "version": "0.3.0",
+    "description": "Observe and measure Windows apps for AI agents: screenshots, UI-settle waits, GIFs, CPU and memory. Never clicks or types.",
+    "homepage": "https://github.com/sao-coding/sightline",
+    "license": "AGPL-3.0-only",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/sao-coding/sightline/releases/download/v0.3.0/sight.exe",
+            "hash": "93f188bd18936b4970101e01b2eabe5f88a8273acbddcfc5eeb29543d7de72ea"
+        }
+    },
+    "bin": "sight.exe",
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/sao-coding/sightline/releases/download/v$version/sight.exe",
+                "hash": {
+                    "url": "$url.sha256"
+                }
+            }
+        }
+    }
+}
