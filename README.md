@@ -70,6 +70,8 @@ You need Windows 10/11 and a Rust toolchain.
 ```powershell
 cargo build --release     # the binary is target\release\sight.exe
 cargo test
+# or install straight from GitHub into ~/.cargo/bin
+cargo install --git https://github.com/sao-coding/sightline --locked
 ```
 
 </details>

@@ -67,6 +67,8 @@ $env:SIGHT_UNINSTALL = 1; irm https://raw.githubusercontent.com/sao-coding/sight
 ```powershell
 cargo build --release     # 執行檔在 target\release\sight.exe
 cargo test
+# 或直接從 GitHub 安裝到 ~/.cargo/bin
+cargo install --git https://github.com/sao-coding/sightline --locked
 ```
 
 </details>
