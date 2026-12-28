@@ -661,7 +661,6 @@ pub fn run(args: &ShotArgs) -> Result<(Value, Vec<String>), Box<ShotFail>> {
     }
 }
 
-/// `{prefix}_x = {ox} + px / {sc}; {prefix}_y = {oy} + py / {sc}`
 /// Details behind warnings, as data fields: `baseline_size` and `size` for
 /// `baseline_size_changed`, `other_candidates` for `other_candidate_window`.
 pub fn add_details(data: &mut Value, size_change: Option<SizeChange>, others: &[Value]) {
@@ -689,6 +688,7 @@ pub fn add_formulas(data: &mut Value, m: Rect, sc: &str, window: Option<&WindowG
     }
 }
 
+/// `{prefix}_x = {ox} + px / {sc}; {prefix}_y = {oy} + py / {sc}`
 fn formula(prefix: &str, ox: i32, oy: i32, sc: &str) -> String {
     format!("{prefix}_x = {ox} + px / {sc}; {prefix}_y = {oy} + py / {sc}")
 }
