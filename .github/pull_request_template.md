@@ -14,5 +14,5 @@ Closes #
 
 - [ ] `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` pass.
 - [ ] Tests cover the change; a bug fix has a test that fails without it.
-- [ ] Docs are updated if flags or output changed (README, translations, `docs/`, `AGENTS.md`, skill).
+- [ ] Docs are updated if flags or output changed (README, translations, `docs/`, `skills/sightline/`).
 - [ ] A changeset is added for a user-facing change (`knope document-change`).
