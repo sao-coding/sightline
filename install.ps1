@@ -38,10 +38,38 @@ $repo = 'sao-coding/sightline'
 if (-not $InstallDir) { $InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\sight' }
 $exe = Join-Path $InstallDir 'sight.exe'
 
-function Get-UserPath { [Environment]::GetEnvironmentVariable('Path', 'User') }
+# Read and write HKCU\Environment\Path directly. [Environment]::Get/SetEnvironmentVariable
+# expand %VARS% and rewrite the value as REG_SZ, which breaks entries like %PNPM_HOME%\bin.
+function Get-UserPath {
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
+    if (-not $key) { return '' }
+    try {
+        [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+    } finally { $key.Dispose() }
+}
 
 function Set-UserPath([string]$value) {
-    [Environment]::SetEnvironmentVariable('Path', $value, 'User')
+    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+    try {
+        # Keep the existing kind; a new value is REG_EXPAND_SZ like the Windows default.
+        $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
+        if ($key.GetValueNames() -contains 'Path') {
+            if ($key.GetValueKind('Path') -eq [Microsoft.Win32.RegistryValueKind]::String) {
+                $kind = [Microsoft.Win32.RegistryValueKind]::String
+            }
+        }
+        $key.SetValue('Path', $value, $kind)
+    } finally { $key.Dispose() }
+    # A direct registry write does not notify running programs, so broadcast WM_SETTINGCHANGE.
+    if (-not ('SightInstall.Native' -as [type])) {
+        Add-Type -Namespace SightInstall -Name Native -MemberDefinition @'
+[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+'@
+    }
+    $result = [UIntPtr]::Zero
+    # HWND_BROADCAST, WM_SETTINGCHANGE, SMTO_ABORTIFHUNG, 5 s
+    [void][SightInstall.Native]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
 }
 
 function Split-PathList([string]$p) {

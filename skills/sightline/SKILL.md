@@ -1,7 +1,7 @@
 ---
 name: sightline
 description: Windows-only CLI that observes and measures apps. Use it to take a screenshot of a Windows app window, a screen region or an open popup/menu, wait for the UI to settle, check whether the UI changed after an action, map screenshot pixels to screen coordinates, list windows (hwnd, pid, exe, title), record a GIF, or measure CPU and RAM of a process tree over time. The command is `sight`. It never clicks, types or moves the mouse; use a separate input tool to act, then sightline to look. Output is JSON plus an image file path, never base64.
-license: MIT
+license: AGPL-3.0-only
 compatibility: Windows 10/11 only. Needs sight.exe (GitHub Release or cargo build). Cannot capture elevated or capture-protected windows.
 ---
 

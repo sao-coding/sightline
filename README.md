@@ -82,7 +82,8 @@ docs and the skill), put it in a folder, and add that folder to `PATH`:
 
 ```powershell
 # example: C:\tools\sight (user PATH, no admin needed)
-[Environment]::SetEnvironmentVariable('Path', "$([Environment]::GetEnvironmentVariable('Path','User'));C:\tools\sight", 'User')
+$p = (Get-Item HKCU:\Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+Set-ItemProperty HKCU:\Environment Path "$p;C:\tools\sight" -Type ExpandString
 ```
 
 Or via Settings → System → About → Advanced system settings → Environment Variables → `Path` → New.

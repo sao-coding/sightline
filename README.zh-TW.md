@@ -77,7 +77,8 @@ $env:SIGHT_UNINSTALL = 1; irm https://raw.githubusercontent.com/sao-coding/sight
 
 ```powershell
 # 範例：C:\tools\sight（使用者 PATH，不需要系統管理員）
-[Environment]::SetEnvironmentVariable('Path', "$([Environment]::GetEnvironmentVariable('Path','User'));C:\tools\sight", 'User')
+$p = (Get-Item HKCU:\Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+Set-ItemProperty HKCU:\Environment Path "$p;C:\tools\sight" -Type ExpandString
 ```
 
 或用「設定 → 系統 → 關於 → 進階系統設定 → 環境變數 → `Path` → 新增」。完成後請重新開啟終端機（以及代理）。代理必須能在它的 `PATH` 中找到 `sight`。
