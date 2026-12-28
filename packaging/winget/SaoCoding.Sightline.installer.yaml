@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+
+PackageIdentifier: SaoCoding.Sightline
+PackageVersion: 0.3.0
+InstallerType: portable
+Commands:
+- sight
+ReleaseDate: 2026-12-21
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/sao-coding/sightline/releases/download/v0.3.0/sight.exe
+  InstallerSha256: 93F188BD18936B4970101E01B2EABE5F88A8273ACBDDCFC5EEB29543D7DE72EA
+ManifestType: installer
+ManifestVersion: 1.28.0

@@ -1,0 +1,18 @@
+{
+  "name": "sightline",
+  "description": "The sightline agent skill: observe and measure Windows apps with the sight CLI.",
+  "owner": {
+    "name": "sao-coding",
+    "url": "https://github.com/sao-coding"
+  },
+  "plugins": [
+    {
+      "name": "sightline",
+      "source": "./skills/sightline",
+      "description": "Skill for the sight CLI (Windows screenshots, UI waits, GIFs, CPU and memory). sight.exe is installed separately.",
+      "homepage": "https://github.com/sao-coding/sightline",
+      "repository": "https://github.com/sao-coding/sightline",
+      "license": "AGPL-3.0-only"
+    }
+  ]
+}

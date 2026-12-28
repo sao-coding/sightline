@@ -76,6 +76,39 @@ cargo install --git https://github.com/sao-coding/sightline --locked
 
 </details>
 
+<details>
+<summary>Other install options</summary>
+
+Scoop (this repository is the bucket):
+
+```powershell
+scoop bucket add sightline https://github.com/sao-coding/sightline
+scoop install sightline/sight
+```
+
+winget: coming after the first submission.
+
+Cargo, straight from GitHub:
+
+```powershell
+cargo install --git https://github.com/sao-coding/sightline --locked
+```
+
+Claude Code plugin. It installs the skill only, so install `sight.exe` with one of the other options:
+
+```
+claude plugin marketplace add sao-coding/sightline
+claude plugin install sightline@sightline
+```
+
+Or in one step inside Claude Code 2.1.275 or later:
+
+```
+/plugin install sightline --marketplace sao-coding/sightline
+```
+
+</details>
+
 ## Quick start
 
 ```

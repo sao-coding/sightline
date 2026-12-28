@@ -73,6 +73,39 @@ cargo install --git https://github.com/sao-coding/sightline --locked
 
 </details>
 
+<details>
+<summary>其他安装方式</summary>
+
+Scoop（本仓库就是 bucket）：
+
+```powershell
+scoop bucket add sightline https://github.com/sao-coding/sightline
+scoop install sightline/sight
+```
+
+winget：首次提交通过后提供。
+
+Cargo，直接从 GitHub 安装：
+
+```powershell
+cargo install --git https://github.com/sao-coding/sightline --locked
+```
+
+Claude Code 插件。它只安装 skill，`sight.exe` 请用其他方式安装：
+
+```
+claude plugin marketplace add sao-coding/sightline
+claude plugin install sightline@sightline
+```
+
+或在 Claude Code 2.1.275 及以上版本内一步完成：
+
+```
+/plugin install sightline --marketplace sao-coding/sightline
+```
+
+</details>
+
 ## 快速开始
 
 ```
