@@ -1,6 +1,6 @@
 [package]
 name = "sightline"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2024"
 license = "AGPL-3.0-only"
 description = "Observe and measure Windows apps for AI agents: screenshots, UI-settle waits, GIFs, CPU and memory. Never clicks or types."
