@@ -9,7 +9,10 @@ run**) unless a `RELEASE_TOKEN` secret is set.
 
 ## winget
 
-`winget/` holds the manifests for the first submission (0.3.0). Check them with:
+`winget/` holds the manifests for the first submission. **Do not submit 0.3.0:** that `sight.exe` needs
+`vcruntime140.dll` and does not start on a clean Windows. Wait for the first release that contains the
+static CRT fix ([#18](https://github.com/sao-coding/sightline/pull/18)). The files still say 0.3.0 so they
+can be validated now. Check them with:
 
 ```powershell
 winget validate --manifest packaging\winget
@@ -20,8 +23,10 @@ winget uninstall --manifest packaging\winget
 One-time steps for the repository owner:
 
 1. Fork [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) under `sao-coding`.
-2. Copy the three files in `winget/` to `manifests/s/SaoCoding/Sightline/0.3.0/` in the fork and open
-   a PR titled `New package: SaoCoding.Sightline version 0.3.0`. Sign the Microsoft CLA when asked.
+2. After the release with #18, set `PackageVersion`, `InstallerUrl`, `InstallerSha256`, `ReleaseDate` and
+   `ReleaseNotesUrl` to that release and check the files again. Copy them to
+   `manifests/s/SaoCoding/Sightline/<version>/` in the fork and open a PR titled
+   `New package: SaoCoding.Sightline version <version>`. Sign the Microsoft CLA when asked.
 3. After it is merged, create a **classic** personal access token with the `public_repo` and
    `workflow` scopes (fine-grained tokens are not supported by the action) and add it to this
    repository as the secret `WINGET_TOKEN`.
