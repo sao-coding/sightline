@@ -239,6 +239,8 @@ costs one file read instead of thousands of tokens.
 
 ## Use it with AI agents
 
+An agent needs two things: `sight.exe` on its `PATH` (see [Install](#install)) and the Agent Skill. The skill channels below (the `skills` CLI, the Claude Code plugin, a copied folder) install the skill only, never `sight.exe`. If `sight` is missing, the skill tells the agent to ask you before installing it.
+
 Install the Agent Skill with the [`skills`](https://github.com/vercel-labs/skills) CLI (needs Node.js 22.20+):
 
 ```

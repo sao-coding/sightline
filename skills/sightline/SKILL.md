@@ -2,12 +2,21 @@
 name: sightline
 description: Windows-only CLI that observes and measures apps. Use it to take a screenshot of a Windows app window, a screen region or an open popup/menu, wait for the UI to settle, check whether the UI changed after an action, map screenshot pixels to screen coordinates, list windows (hwnd, pid, exe, title), record a GIF, or measure CPU and RAM of a process tree over time. The command is `sight`. It never clicks, types or moves the mouse; use a separate input tool to act, then sightline to look. Output is JSON plus an image file path, never base64.
 license: AGPL-3.0-only
-compatibility: Windows 10/11 only. Needs sight.exe (GitHub Release or cargo build). Cannot capture elevated or capture-protected windows.
+compatibility: Windows 10/11 only. Needs sight.exe on PATH, installed separately from this skill (see Setup). Cannot capture elevated or capture-protected windows.
 ---
 
 # sightline
 
 `sight` looks at Windows apps and measures them. It **never clicks, types or moves the mouse**: act with your own input tool, then look with `sight`. Every command prints one JSON line: `{"v":1,"ok":true,"data":{...},"warnings":[...]}` or `{"v":1,"ok":false,"error":{"code","message","hint"}}`. Check `ok`, read `warnings`; `--pretty` is for humans. Screenshots go to a file: open `data.path` with your image tool.
+
+## Setup
+
+This skill does not include `sight.exe`. Before the first use, run `sight --version`. If the command is not found, tell the user that sight.exe is missing and, with their OK, install it with one of:
+
+- `irm https://raw.githubusercontent.com/sao-coding/sightline/main/install.ps1 | iex` (no admin; adds it to the user PATH)
+- `scoop bucket add sightline https://github.com/sao-coding/sightline` then `scoop install sightline/sight`
+
+A new terminal (or restarting the agent) may be needed before `sight` is on PATH; until then use the full path the installer printed. Then run `sight doctor`.
 
 ## Observe loop
 
