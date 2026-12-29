@@ -219,6 +219,8 @@ $rec = Receive-Job $job -Wait -AutoRemoveJob | ConvertFrom-Json   # data.path, d
 
 ## 配合 AI 智能体使用
 
+智能体需要两样东西：`PATH` 上的 `sight.exe`（见[安装](#安装)）和 Agent Skill。下面的 skill 渠道（`skills` CLI、Claude Code 插件、手动复制文件夹）都只安装 skill，不会安装 `sight.exe`。如果找不到 `sight`，skill 会要求智能体先征得你同意，再帮你安装。
+
 用 [`skills`](https://github.com/vercel-labs/skills) CLI 安装 Agent Skill（需要 Node.js 22.20+）：
 
 ```

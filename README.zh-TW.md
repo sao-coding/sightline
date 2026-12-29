@@ -219,6 +219,8 @@ $rec = Receive-Job $job -Wait -AutoRemoveJob | ConvertFrom-Json   # data.path, d
 
 ## 搭配 AI 代理使用
 
+代理需要兩樣東西：`PATH` 上的 `sight.exe`（見[安裝](#安裝)）和 Agent Skill。下面的 skill 管道（`skills` CLI、Claude Code plugin、手動複製資料夾）都只會安裝 skill，不會安裝 `sight.exe`。如果找不到 `sight`，skill 會要求代理先詢問你，再幫你安裝。
+
 用 [`skills`](https://github.com/vercel-labs/skills) CLI 安裝 Agent Skill（需要 Node.js 22.20+）：
 
 ```

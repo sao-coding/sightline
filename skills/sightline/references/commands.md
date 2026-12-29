@@ -4,10 +4,15 @@ Read this for every flag, the full `data` fields and example outputs of `list`, 
 
 ## Get the binary
 
-- Download `sight.exe` (or `sight-windows-x64.zip`, which also holds the READMEs, the reference docs and this skill) from the GitHub Releases page of the repository, and put it on `PATH`.
-- Or build from source (Rust, Windows): `cargo build --release`; the binary is `target/release/sight.exe`.
+`sight.exe` is not part of the skill; install it separately (no admin needed for any of these):
 
-Check it works with `sight doctor`.
+- Install script: `irm https://raw.githubusercontent.com/sao-coding/sightline/main/install.ps1 | iex`. It installs to `%LOCALAPPDATA%\Programs\sight` and adds that folder to the user PATH. Pin a version with `$env:SIGHT_VERSION = "0.3.1"` first.
+- Scoop: `scoop bucket add sightline https://github.com/sao-coding/sightline`, then `scoop install sightline/sight`.
+- Cargo: `cargo install --git https://github.com/sao-coding/sightline --locked`.
+- By hand: download `sight.exe` (or `sight-windows-x64.zip`, which also holds the READMEs, the reference docs and this skill) from the GitHub Releases page and put it on PATH.
+- From source (Rust, Windows): `cargo build --release`; the binary is `target/release/sight.exe`.
+
+Open a new terminal so PATH is reloaded, then check it works with `sight doctor`.
 
 ## `list`, `shot`, `wait`
 
