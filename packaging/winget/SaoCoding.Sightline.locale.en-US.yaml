@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: SaoCoding.Sightline
-PackageVersion: 0.3.0
+PackageVersion: 0.3.1
 PackageLocale: en-US
 Publisher: sao-coding
 PublisherUrl: https://github.com/sao-coding
@@ -18,6 +18,6 @@ Tags:
 - cli
 - screenshot
 - gif
-ReleaseNotesUrl: https://github.com/sao-coding/sightline/releases/tag/v0.3.0
+ReleaseNotesUrl: https://github.com/sao-coding/sightline/releases/tag/v0.3.1
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0
